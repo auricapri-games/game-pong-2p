@@ -1,8 +1,11 @@
 import 'package:flutter/material.dart';
+import 'package:flutter_localizations/flutter_localizations.dart';
 
-import 'ds/app_colors.dart';
+import 'ds/app_theme.dart';
+import 'screens/splash_screen.dart';
 
 void main() {
+  WidgetsFlutterBinding.ensureInitialized();
   runApp(const GamePong2pApp());
 }
 
@@ -13,20 +16,19 @@ class GamePong2pApp extends StatelessWidget {
   Widget build(BuildContext context) {
     return MaterialApp(
       title: 'Pong Local',
-      theme: ThemeData(
-        colorScheme: ColorScheme.fromSeed(seedColor: AppColors.primary),
-        scaffoldBackgroundColor: AppColors.background,
-        useMaterial3: true,
-      ),
-      home: const Scaffold(
-        backgroundColor: AppColors.background,
-        body: Center(
-          child: Text(
-            'Pong Local — building...',
-            style: TextStyle(color: AppColors.text, fontSize: 22),
-          ),
-        ),
-      ),
+      theme: AppTheme.light(),
+      debugShowCheckedModeBanner: false,
+      supportedLocales: const <Locale>[
+        Locale('pt'),
+        Locale('en'),
+        Locale('es'),
+      ],
+      localizationsDelegates: const <LocalizationsDelegate<Object?>>[
+        GlobalMaterialLocalizations.delegate,
+        GlobalWidgetsLocalizations.delegate,
+        GlobalCupertinoLocalizations.delegate,
+      ],
+      home: const SplashScreen(),
     );
   }
 }

@@ -7,5 +7,7 @@ void main() {
     await tester.pumpWidget(const GamePong2pApp());
     await tester.pump();
     expect(find.byType(MaterialApp), findsOneWidget);
+    // Tear down cleanly so the splash Timer is cancelled before the test ends.
+    await tester.pumpWidget(const SizedBox.shrink());
   });
 }
