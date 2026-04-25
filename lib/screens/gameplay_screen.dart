@@ -1,3 +1,4 @@
+import 'package:flutter/foundation.dart';
 import 'package:flutter/material.dart';
 import 'package:shared_preferences/shared_preferences.dart';
 
@@ -21,6 +22,7 @@ class GameplayScreen extends StatefulWidget {
 class _GameplayScreenState extends State<GameplayScreen>
     with SingleTickerProviderStateMixin {
   late final PongController _controller;
+  final ValueNotifier<bool> _hasInteracted = ValueNotifier<bool>(false);
   bool _navigating = false;
 
   @override
@@ -28,6 +30,13 @@ class _GameplayScreenState extends State<GameplayScreen>
     super.initState();
     _controller =
         PongController(phase: widget.phase, vsync: this)..addListener(_watch);
+  }
+
+  void _onPaddle(double x) {
+    if (!_hasInteracted.value) {
+      _hasInteracted.value = true;
+    }
+    _controller.movePaddleTo(x);
   }
 
   void _watch() {
@@ -74,6 +83,7 @@ class _GameplayScreenState extends State<GameplayScreen>
 
   @override
   void dispose() {
+    _hasInteracted.dispose();
     _controller
       ..removeListener(_watch)
       ..dispose();
@@ -94,7 +104,8 @@ class _GameplayScreenState extends State<GameplayScreen>
               state: state,
               loc: loc,
               paused: _controller.paused,
-              onPaddle: _controller.movePaddleTo,
+              hasInteracted: _hasInteracted,
+              onPaddle: _onPaddle,
               onPause: _controller.togglePause,
               onBack: () => Navigator.of(context).pop(),
             );
@@ -110,6 +121,7 @@ class _PongLayout extends StatelessWidget {
     required this.state,
     required this.loc,
     required this.paused,
+    required this.hasInteracted,
     required this.onPaddle,
     required this.onPause,
     required this.onBack,
@@ -118,6 +130,7 @@ class _PongLayout extends StatelessWidget {
   final PongState state;
   final Strings loc;
   final bool paused;
+  final ValueListenable<bool> hasInteracted;
   final ValueChanged<double> onPaddle;
   final VoidCallback onPause;
   final VoidCallback onBack;
@@ -195,6 +208,7 @@ class _PongLayout extends StatelessWidget {
                 paused: paused,
                 hint: loc.tapToMove,
                 pausedLabel: loc.resume,
+                hasInteracted: hasInteracted,
                 onPaddle: onPaddle,
               ),
             ),
@@ -211,6 +225,7 @@ class _PongField extends StatelessWidget {
     required this.paused,
     required this.hint,
     required this.pausedLabel,
+    required this.hasInteracted,
     required this.onPaddle,
   });
 
@@ -218,6 +233,7 @@ class _PongField extends StatelessWidget {
   final bool paused;
   final String hint;
   final String pausedLabel;
+  final ValueListenable<bool> hasInteracted;
   final ValueChanged<double> onPaddle;
 
   @override
@@ -281,23 +297,35 @@ class _PongField extends StatelessWidget {
                 right: 0,
                 bottom: 14,
                 child: Center(
-                  child: Container(
-                    padding: const EdgeInsets.symmetric(
-                      horizontal: 12,
-                      vertical: 6,
-                    ),
-                    decoration: BoxDecoration(
-                      color: AppColors.background.withOpacity(0.7),
-                      borderRadius: BorderRadius.circular(10),
-                    ),
-                    child: Text(
-                      hint,
-                      style: const TextStyle(
-                        color: AppColors.text,
-                        fontSize: 9,
-                        letterSpacing: 1.0,
-                      ),
-                    ),
+                  child: ValueListenableBuilder<bool>(
+                    valueListenable: hasInteracted,
+                    builder: (BuildContext _, bool interacted, Widget? __) {
+                      return AnimatedOpacity(
+                        opacity: interacted ? 0.0 : 1.0,
+                        duration: const Duration(milliseconds: 350),
+                        child: IgnorePointer(
+                          ignoring: interacted,
+                          child: Container(
+                            padding: const EdgeInsets.symmetric(
+                              horizontal: 12,
+                              vertical: 6,
+                            ),
+                            decoration: BoxDecoration(
+                              color: AppColors.background.withOpacity(0.7),
+                              borderRadius: BorderRadius.circular(10),
+                            ),
+                            child: Text(
+                              hint,
+                              style: const TextStyle(
+                                color: AppColors.text,
+                                fontSize: 9,
+                                letterSpacing: 1.0,
+                              ),
+                            ),
+                          ),
+                        ),
+                      );
+                    },
                   ),
                 ),
               ),
